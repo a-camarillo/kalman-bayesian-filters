@@ -1,0 +1,167 @@
+---
+title: One Dimensional Kalman Filters
+format: html
+---
+
+```{python}
+import filterpy.stats as stats
+stats.plot_gaussian_pdf(mean=10., variance=1., xlim=(4, 16), ylim=(0, .5))
+```
+
+```{python}
+import numpy as np
+from numpy.random import randn
+import matplotlib.pyplot as plt
+xs = range(500)
+ys = randn(500)*1. + 10.
+plt.plot(xs, ys)
+print('Mean of readings is {:.3f}'.format(np.mean(ys)))
+```
+
+```{python}
+from collections import namedtuple
+gaussian = namedtuple('Guassian', ['mean', 'var'])
+gaussian.__repr__ = lambda s: '(={:.3f}, sigma2={:.3f})'.format(s[0], s[1])
+g1 = gaussian(3.4, 10.1)
+g2 = gaussian(mean=4.5, var=0.2**2)
+print(g1)
+print(g2)
+
+def predict(pos, movement):
+  return gaussian(pos.mean + movement.mean, pos.var + movement.var)
+
+pos = gaussian(10., .2**2)
+move = gaussian(15., .7**2)
+predict(pos, move)
+```
+```{python}
+def gaussian_multiply(g1, g2):
+  mean = (g1.var * g2.mean + g2.var * g1.mean) / (g1.var + g2.var)
+  variance = (g1.var * g2.var) / (g1.var + g2.var)
+  return gaussian(mean, variance)
+def update(prior, likelihood):
+  posterior = gaussian_multiply(likelihood, prior)
+  return posterior
+
+predicted_pos = gaussian(10., .2**2)
+measured_pos = gaussian(11., .1**2)
+estimated_pos = update(predicted_pos, measured_pos)
+estimated_pos
+```
+
+```{python}
+def plot_products(g1, g2):
+  plt.figure()
+  product = gaussian_multiply(g1, g2)
+
+  xs = np.arange(5, 15, 0.1)
+  ys = [stats.gaussian(x, g1.mean, g1.var) for x in xs]
+  plt.plot(xs, ys, label='$\mathcal{N}$'+'$({},{})$'.format(g1.mean, g1.var))
+  
+  ys = [stats.gaussian(x, g2.mean, g2.var) for x in xs]
+  plt.plot(xs, ys, label='$\mathcal{N}$'+'$({},{})$'.format(g2.mean, g2.var))
+  
+  ys = [stats.gaussian(x, product.mean, product.var) for x in xs]
+  plt.plot(xs, ys, label='product', ls='--')
+  plt.legend()
+
+z1 = gaussian(8.5, 0.5)
+z2 = gaussian(10.2, 1.5)
+plot_products(z1, z2)
+```
+
+```{python}
+import kf_internal
+from kf_internal import DogSimulation
+
+np.random.seed(13)
+
+process_var = 2. # variance in the dog's movement
+sensor_var = 40. # variance in the sensor
+
+x = gaussian(0., 20.**2) # dog's position, N(0, 20**2)
+velocity = 1
+dt = 1. # time step
+process_model = gaussian(velocity*dt, process_var) # displacement to add to x
+
+# simulate dog and get measurements
+dog = DogSimulation(
+  x0 = x.mean,
+  velocity = process_model.mean,
+  measurement_var = sensor_var,
+  process_var = process_model.var)
+
+zs = [dog.move_and_sense() for _ in range(10)]
+
+print('PREDICT\t\t\tUPDATE')
+print('     x       var\t\t z\t     x       var')
+for z in zs:
+  prior = predict(x, process_model)
+  likelihood = gaussian(z, sensor_var)
+  x = update(prior, likelihood)
+
+  kf_internal.print_gh(prior, x, z)
+
+print()
+print('final estimate:          {:10.3f}'.format(x.mean))
+print('actual final position:   {:10.3f}'.format(dog.x))
+```
+
+```{python}
+import plots
+def volt(voltage, std):
+  return voltage + (randn() * std)
+
+temp_change = 0
+voltage_std = .13
+process_var = .05**2
+actual_voltage = 16.3
+
+x = gaussian(25., 1000.) # initial state
+process_model = gaussian(0., process_var)
+
+N = 50
+zs = [volt(actual_voltage, voltage_std) for i in range(N)]
+ps = []
+estimates = []
+
+for z in zs:
+  prior = predict(x, process_model)
+  x = update(prior, gaussian(z, voltage_std**2))
+
+  estimates.append(x.mean)
+  ps.append(x.var)
+
+plots.plot_measurements(zs)
+plots.plot_filter(estimates, var=np.array(ps))
+plots.show_legend()
+plt.ylim(16, 17)
+plots.set_labels(x='step', y='volts')
+plt.show()
+```
+
+```{python}
+import math
+process_var = 2**2
+measurement_var = 2**2
+
+x = gaussian(0, math.pi / 2.)
+process_model = gaussian(0., process_var)
+
+estimates = []
+ps = []
+
+zs = [ math.sin(i/3.) * 2 + randn()*1.2 for i in range(100) ]
+for z in zs:
+  prior = predict(x, process_model)
+  x = update(prior, gaussian(z, measurement_var))
+
+  estimates.append(x.mean)
+  ps.append(x.var)
+
+plots.plot_measurements(zs)
+plots.plot_filter(estimates, var=np.array(ps))
+plt.show()
+```
+
+

@@ -1,0 +1,196 @@
+---
+title: g-h Filter
+format: html
+---
+
+```{python}
+import numpy as np
+measurements = np.random.uniform(160, 170, size=10000)
+mean = measurements.mean()
+print('Average of measurements is {:.4f}'.format(mean))
+```
+```{python}
+mean = np.random.normal(165, 5, size=10000).mean()
+print('Average of measurements is {:.4f}'.format(mean))
+```
+
+```{python}
+weights = [158.0, 164.2, 160.3, 159.9, 162.1, 164.6, 169.6, 167.4, 166.4,
+171.0, 171.2, 172.6]
+
+time_step = 1.
+scale_factor = 4. / 10.
+
+def predict_using_gain_guess(estimated_weight, gain_rate, do_print=False):
+  # storage for the filtered results
+  estimates, predictions = [estimated_weight], []
+
+  for z in weights:
+    # predict new position
+    predicted_weight = estimated_weight + gain_rate * time_step
+
+    # update filter
+    estimated_weight = predicted_weight + scale_factor * (z -
+    predicted_weight)
+
+    #save data
+    estimates.append(estimated_weight)
+    predictions.append(predicted_weight)
+    if do_print:
+      print(f'previous estimate: {estimates}')
+  return estimates, predictions
+
+initial_estimate = 160.
+estimates, predictions = predict_using_gain_guess(estimated_weight=initial_estimate, gain_rate=-1,
+do_print=True)
+```
+
+```{python}
+import plots
+import matplotlib.pyplot as plt
+def plot_results(weights, estimates, predictions, actual, time_step=0):
+  n = len(weights)
+  if time_step > 0:
+    rng = range(1, n+1)
+  else:
+    rng = range(n, n+1)
+  xs = range(n+1)
+  plots.plot_measurements(range(1, len(weights)+1), weights, color='k',
+  lines=False)
+  plots.plot_filter(xs, estimates, marker='o', label='Estimates')
+  plots.plot_track(xs[1:], predictions, c='r', marker='v',
+  label='Predictions')
+  plt.plot([xs[0], xs[-1]], actual, c='k', lw=1, label='Actual')
+  plt.legend(loc=4)
+  plots.set_labels(x='day', y='weight (lbs)')
+  plt.xlim([-1, n+1])
+  plt.ylim([156., 173.])
+
+plot_results(weights, estimates, predictions, [160, 172])
+```
+```{python}
+weight = 160. # initial guess
+gain_rate = -1. #initial guess
+
+time_step = 1.
+weight_scale = 4. / 10.
+gain_scale = 1. / 3.
+estimates = [weight]
+predictions = []
+
+for z in weights:
+  # prediction step
+  weight = weight + gain_rate*time_step
+  gain_rate = gain_rate
+  predictions.append(weight)
+
+  # update step
+  residual = z - weight
+
+  gain_rate = gain_rate + gain_scale * (residual/time_step)
+  weight = weight + weight_scale * residual
+  estimates.append(weight)
+
+plot_results(weights, estimates, predictions, [160, 172])
+```
+
+```{python}
+def g_h_filter(data, x0, dx, g, h, dt):
+  # initialize state
+  # estimates = [x0]
+  x_est = x0
+  results = []
+  
+  # scaling for measurement
+  g = g
+
+  # scaling for measurement over time
+  h = h
+
+  for z in data:
+    # predict state
+    x_pred = x_est + dx*dt
+
+    #update step
+    residual = z - x_pred
+    dx = dx + h * (residual/dt)
+    x_est = x_pred + g * residual
+    results.append(x_est)
+  return np.array(results)
+
+data = g_h_filter(data=weights, x0=160., dx=1., g=6./10., h=2./3, dt=1.)
+plots.plot_track([0, 11], [160, 172], label='Actual weight')
+plots.plot_g_h_results(weights, data)
+```
+
+```{python}
+from numpy.random import randn
+def gen_noisy_data(x0, dx, count, noise_factor):
+  return [x0 + dx*i + randn()*noise_factor for i in range(count)]
+
+measurements = gen_noisy_data(0, 1, 30, 1)
+data = g_h_filter(data=measurements, x0=0., dx=1., dt=1., g=.2, h=0.02)
+plots.plot_g_h_results(measurements, data)
+```
+```{python}
+measurements = gen_noisy_data(5., 2., 100, 10)
+data = g_h_filter(data=measurements, x0=100., dx=2., dt=1., g=.2, h=.02)
+plots.plot_g_h_results(measurements, data)
+```
+
+```{python}
+measurements = gen_noisy_data(5., 2., 100, 100)
+data = g_h_filter(data=measurements, x0=5., dx=2., dt=1., g=.2, h=.02)
+plots.plot_g_h_results(measurements, data)
+```
+
+```{python}
+def gen_noisy_data2(x0, dx, count, noise_factor, acceleration):
+  z = []
+  for i in range(count):
+    z.append(x0 + acceleration*(i**2) / 2 + dx*i + randn()*noise_factor)
+    dx += acceleration
+  return z
+
+measurements = gen_noisy_data2(10., 0, 20, 0, 9.)
+data = g_h_filter(data=measurements, x0=10., dx=0., dt=1., g=.2, h=.02)
+plots.plot_g_h_results(measurements, data)
+```
+
+```{python}
+measurements = gen_noisy_data(0, 5., 50, 50.)
+data1 = g_h_filter(data = measurements, x0=0, dx=5., dt=1., g=0.1, h=.02)
+data2 = g_h_filter(data = measurements, x0=0, dx=5., dt=1., g=0.4, h=.02)
+data3 = g_h_filter(data = measurements, x0=0, dx=5., dt=1., g=0.8, h=.02)
+plots.plot_measurements(measurements, color='k')
+plots.plot_filter(data1, label='g=0.1', marker='s', c='C0')
+plots.plot_filter(data2, label='g=0.4', marker='v', c='C1')
+plots.plot_filter(data3, label='g=0.8', c='C2')
+```
+
+```{python}
+pos = 23*1000
+vel = 15
+def compute_new_position(pos, vel, dt=1):
+  return pos + (vel*dt)
+
+def measure_position(pos):
+  return pos + np.random.randn()*500
+
+def gen_train_data(pos, vel, count):
+  zs = []
+  for t in range(count):
+    pos = compute_new_position(pos, vel)
+    zs.append(measure_position(pos))
+  return np.asarray(zs)
+
+zs = gen_train_data(pos, vel, 100)
+plt.plot(zs / 1000.)
+plots.set_labels(title='Train Position', x='time(sec)', y='km')
+```
+
+```{python}
+zs = gen_train_data(pos, vel, count=100)
+data = g_h_filter(zs, x0=pos, dx=15., dt=1., g=.01, h=.0001)
+plots.plot_g_h_results(zs/1000., data/1000., 'g=0.01, h=0.0001')
+```

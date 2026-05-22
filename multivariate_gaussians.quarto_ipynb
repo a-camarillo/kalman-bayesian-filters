@@ -1,0 +1,73 @@
+{
+  "cells": [
+    {
+      "cell_type": "markdown",
+      "metadata": {},
+      "source": [
+        "---\n",
+        "title: Multivariate Gaussians\n",
+        "format: html\n",
+        "---"
+      ],
+      "id": "cd687487"
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "import numpy as np\n",
+        "import plots\n",
+        "X = np.linspace(1, 10, 100)\n",
+        "Y = -(np.linspace(1, 5, 100) + np.sin(X)*.2)\n",
+        "plots.plot_correlated_data(X, Y)\n",
+        "print(np.cov(X, Y))\n",
+        "\n",
+        "from numpy.random import randn\n",
+        "X = np.linspace(1, 10, 1000) + randn(1000)*2\n",
+        "Y = np.linspace(1, 5, 1000) + randn(1000)\n",
+        "plots.plot_correlated_data(X, Y)\n",
+        "print(np.cov(X, Y))"
+      ],
+      "id": "9e925192",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "mean = [2., 17.]\n",
+        "cov = [[10., 0.],\n",
+        "        [0., 4.]]\n",
+        "plots.plot_3d_covariance(mean, cov)"
+      ],
+      "id": "aba32887",
+      "execution_count": null,
+      "outputs": []
+    },
+    {
+      "cell_type": "code",
+      "metadata": {},
+      "source": [
+        "mu = [2.0, 7.0]\n",
+        "P = [[8., 0.],\n",
+        "      [0., 3.]]\n",
+        "plots.plot_3d_sampled_covariance(mu, P)\n",
+        "plots.plot_3_covariances()"
+      ],
+      "id": "a9a37bb7",
+      "execution_count": null,
+      "outputs": []
+    }
+  ],
+  "metadata": {
+    "kernelspec": {
+      "name": "python3",
+      "language": "python",
+      "display_name": "Python 3 (ipykernel)",
+      "path": "/nix/store/4i2kdapyyh3bsmz136bsdkfmk6c9b4ka-python3-3.13.12-env/share/jupyter/kernels/python3"
+    }
+  },
+  "nbformat": 4,
+  "nbformat_minor": 5
+}

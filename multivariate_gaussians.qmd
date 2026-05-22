@@ -1,0 +1,34 @@
+---
+title: Multivariate Gaussians
+format: html
+---
+
+```{python}
+import numpy as np
+import plots
+X = np.linspace(1, 10, 100)
+Y = -(np.linspace(1, 5, 100) + np.sin(X)*.2)
+plots.plot_correlated_data(X, Y)
+print(np.cov(X, Y))
+
+from numpy.random import randn
+X = np.linspace(1, 10, 1000) + randn(1000)*2
+Y = np.linspace(1, 5, 1000) + randn(1000)
+plots.plot_correlated_data(X, Y)
+print(np.cov(X, Y))
+```
+
+```{python}
+mean = [2., 17.]
+cov = [[10., 0.],
+        [0., 4.]]
+plots.plot_3d_covariance(mean, cov)
+```
+
+```{python}
+mu = [2.0, 7.0]
+P = [[8., 0.],
+      [0., 3.]]
+plots.plot_3d_sampled_covariance(mu, P)
+plots.plot_3_covariances()
+```

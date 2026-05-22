@@ -1,0 +1,81 @@
+---
+title: Discrete Bayes
+format: html
+---
+
+```{python}
+import numpy as np
+belief = np.array([1/10]*10)
+print(belief)
+hallway = np.array([1, 1, 0, 0, 0, 0, 0, 0, 1, 0])
+belief = hallway * (1/3)
+print(belief)
+def update_belief(hall, belief, z, correct_scale):
+  for i, val in enumerate(hall):
+    if val == z:
+      belief[i] *= correct_scale
+belief = np.array([0.1] * 10)
+reading = 1
+update_belief(hallway, belief, z=reading, correct_scale=3.)
+print('belief:', belief)
+```
+```{python}
+from filterpy.discrete_bayes import normalize
+def scaled_update(hall, belief, z, z_prob):
+  scale = z_prob / (1. - z_prob)
+  # boolean array indexing
+  belief[hall==z] *= scale
+  normalize(belief)
+
+belief = np.array([0.1] * 10)
+scaled_update(hallway, belief, z=1, z_prob=.75)
+
+print('sum =', sum(belief))
+print('probability of door =', belief[0])
+print('probability of wall =', belief[2])
+
+def update(likelihood, prior):
+  return normalize(likelihood * prior)
+```
+
+```{python}
+def predict_move(belief, move, p_under, p_correct, p_over):
+  n = len(belief)
+  prior = np.zeros(n)
+  for i in range(n):
+    prior[i] = (
+    belief[(i-move) % n] * p_correct +
+    belief[(i-move-1) % n] * p_over +
+    belief[(i-move+1) % n] * p_under)
+  return prior
+```
+```{python}
+class Train(object):
+  def __init__(self, track_len, kernel=[1.], sensor_accuracy=.9):
+    self.track_len = track_len
+    self.pos = 0
+    self.kernel = kernel
+    self.sensor_accuracy = sensor_accuracy
+  
+    def move(self, distance=1):
+    self.pos += distance
+    r = random.random()
+    s = 0
+    offset = -(len(self.kernel) -1) / 2
+    for k in self.kernel:
+      s += k
+      if r <= s:
+        break
+      offset += 1
+    self.pos = inst((self.pos + offset) % self.track_len)
+    return self.pos
+  
+  def sense(self):
+    pos = self.pos
+    if random.random() > self.sensor_accuracy:
+      if random.random() > 0.5:
+        pos += 1
+      else:
+        pos -= 1
+    return pos
+```
