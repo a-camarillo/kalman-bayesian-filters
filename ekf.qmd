@@ -1,0 +1,76 @@
+---
+title: Extended Kalman Filter
+format: html
+---
+
+```{python}
+import numpy as np
+from math import sqrt
+def HJacobian_at(x):
+  """ compute Jacobian of H matrix at x """
+  horiz_dist = x[0]
+  altitude = x[2]
+  denom = sqrt(horiz_dist**2 + altitude**2)
+  return np.array([[horiz_dist/denom, 0., altitude/denom]])
+
+def hx(x):
+  return (x[0]**2 + x[2]**2) ** 0.5
+```
+```{python}
+from numpy.random import randn
+import math
+
+class RadarSim:
+  def __init__(self, dt, pos, vel, alt):
+    self.pos = pos
+    self.vel = vel
+    self.alt = alt
+    self.dt = dt
+
+  def get_range(self):
+    # add process noise
+    self.vel = self.vel + .1*randn()
+    self.alt = self.alt + .1*randn()
+    self.pos = self.pos + self.vel*self.dt
+
+    # add measurement noise
+    err = self.pos * 0.05*randn()
+    slant_dist = math.sqrt(self.pos**2 + self.alt**2)
+
+    return slant_dist + err
+```
+```{python}
+from filterpy.kalman import ExtendedKalmanFilter
+from filterpy.common import Q_discrete_white_noise
+
+rk = ExtendedKalmanFilter(dim_x=3, dim_z=1)
+
+dt = 0.05
+radar = RadarSim(dt, pos = 0., vel=100., alt=1000.)
+
+rk.x = np.array([radar.pos, radar.vel-10, radar.alt+100])
+rk.F = np.eye(3) + np.array([[0, 1, 0],
+                             [0, 0, 0],
+                             [0, 0, 0]])*dt
+
+range_std = 5.
+rk.R = np.diag([range_std**2])
+rk.Q[0:2, 0:2] = Q_discrete_white_noise(2, dt=dt, var=0.1)
+rk.Q[2,2] = 0.1
+rk.P *= 50
+
+xs, track = [], []
+for i in range(int(20/dt)):
+  z = radar.get_range()
+  track.append((radar.pos, radar.vel, radar.alt))
+
+  rk.update(np.array([z]), HJacobian_at, hx)
+  xs.append(rk.x)
+  rk.predict()
+
+xs = np.asarray(xs)
+track = np.asarray(track)
+time = np.arange(0, len(xs)*dt, dt)
+from plots import plot_radar
+plot_radar(xs, track, time)
+```

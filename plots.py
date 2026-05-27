@@ -295,3 +295,27 @@ def plot_correlation_covariance():
     plt.scatter(7.5, 12.5, s=1500, alpha=0.5)
     plt.title('|4.0 3.9|\n|3.9 4.0|')
     plt.show()
+
+def plot_radar(xs, track, time):
+    plt.figure()
+    plot_track(time, track[:, 0])
+    plot_filter(time, xs[:, 0])
+    plt.legend(loc=4)
+    plt.xlabel('time (sec)')
+    plt.ylabel('position (m)')
+
+    plt.figure()
+    plot_track(time, track[:, 1])
+    plot_filter(time, xs[:, 1])
+    plt.legend(loc=4)
+    plt.xlabel('time (sec)')
+    plt.ylabel('velocity (m/s)')
+
+    plt.figure()
+    plot_track(time, track[:, 2])
+    plot_filter(time, xs[:, 2])
+    plt.ylabel('altitude (m)')
+    plt.legend(loc=4)
+    plt.xlabel('time (sec)')
+    plt.ylim((900, 1600))
+    plt.show()
